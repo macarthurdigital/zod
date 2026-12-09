@@ -17,7 +17,7 @@ const consumer = mkdtempSync(join(tmpdir(), "zod-fork-smoke-"));
 const userConfig = join(consumer, "user.npmrc");
 const globalConfig = join(consumer, "global.npmrc");
 const env = Object.fromEntries(
-  Object.entries(process.env).filter(([key]) => !/^(npm_config_|node_auth_token$|npm_token$|node_options$)/i.test(key)),
+  Object.entries(process.env).filter(([key]) => !/^(npm_config_|node_auth_token$|npm_token$|node_options$)/i.test(key))
 );
 const commandOptions = { cwd: consumer, env, stdio: "inherit" };
 const npmArgs = [
@@ -74,7 +74,9 @@ try {
   }
   readFileSync(join(dirname(manifestPath), "LICENSE"));
 
-  writeFileSync(join(consumer, "runtime.mjs"), `
+  writeFileSync(
+    join(consumer, "runtime.mjs"),
+    `
 import assert from "node:assert/strict";
 import { z } from "${packageName}";
 import { z as mini } from "${packageName}/mini";
@@ -85,31 +87,37 @@ ${runtimeAssertions}
 for (const subpath of ["compile", "v3", "v4", "v4-mini", "v4/mini", "v4/locales"]) {
   await import("${packageName}/" + subpath);
 }
-`);
+`
+  );
 
-  writeFileSync(join(consumer, "runtime.cjs"), `
+  writeFileSync(
+    join(consumer, "runtime.cjs"),
+    `
 const assert = require("node:assert/strict");
 const { z } = require("${packageName}");
 const { z: mini } = require("${packageName}/mini");
 const locales = require("${packageName}/locales");
 const core = require("${packageName}/v4/core");
-const { default: english } = require("${packageName}/v4/locales/en.cjs");
+const english = require("${packageName}/v4/locales/en.cjs");
 ${runtimeAssertions}
 for (const subpath of ["compile", "v3", "v4", "v4-mini", "v4/mini", "v4/locales"]) {
   require("${packageName}/" + subpath);
 }
-`);
+`
+  );
 
   writeFileSync(join(consumer, "types.mts"), `import { z } from "${packageName}";\n${typeAssertions}`);
   writeFileSync(join(consumer, "types.cts"), `import { z } from "${packageName}";\n${typeAssertions}`);
 
   execFileSync(process.execPath, ["runtime.mjs"], commandOptions);
   execFileSync(process.execPath, ["runtime.cjs"], commandOptions);
-  const tsc = preinstalledTsc ? resolve(preinstalledTsc) : join(consumer, "node_modules", "typescript", "lib", "tsc.js");
+  const tsc = preinstalledTsc
+    ? resolve(preinstalledTsc)
+    : join(consumer, "node_modules", "typescript", "lib", "tsc.js");
   execFileSync(
     process.execPath,
     [tsc, "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "types.mts", "types.cts"],
-    commandOptions,
+    commandOptions
   );
 
   process.stdout.write(`Verified ${manifest.name}@${manifest.version} in ESM, CommonJS, and TypeScript.\n`);
